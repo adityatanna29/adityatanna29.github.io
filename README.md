@@ -1,36 +1,13 @@
-# Aditya Tanna — personal research website
+# Aditya Tanna — research homepage
 
-Static academic homepage for **https://adityatanna29.github.io/**.
+Open index.html to preview the site. The portrait, figures, publication search, year filter, research notes, calibration example and theme switch work locally.
 
-The single-page layout includes a left profile column, section navigation, light/dark themes, a timeline, publication figures, and projects. The implementation uses original semantic HTML, CSS, and JavaScript. It is not the earlier al-folio preview.
+## Publish to the existing GitHub Pages site
 
-## Hosting
+Copy the contents of this folder into the root of the adityatanna29.github.io repository on a review branch. Check the diff, then merge into the branch currently serving GitHub Pages. The generated index.html is included.
 
-In repository **Settings → Pages**, select **Deploy from a branch**, **main**, **/ (root)**, then save. The `.nojekyll` file tells GitHub Pages to serve the HTML directly. No Ruby, Jekyll, Node build, or additional theme is required.
+## Maintain the site
 
-The default address is determined by the owner and repository name. Changing an HTML title or a Jekyll `title:` does not change the address. This repository matches the current owner `adityatanna29`, so its default Pages URL is `https://adityatanna29.github.io/`.
+Edit blog entries, publication metadata and optional research notes in data/profile.json. Only add work you want publicly visible. Edit the biography, career milestones, projects and markup in build.py. Run python3 build.py and commit the updated index.html alongside the source. Edit css/site.css for styling and js/site.js for interactive behavior.
 
-## Edit the website
-
-- Publication metadata: `data/profile.json`.
-- Biography, timeline, and project text: `build.py`.
-- Styles and responsive layout: `css/site.css`.
-- Color-theme switch: `js/site.js`.
-- Run `python3 build.py` after editing content, then commit the regenerated `index.html` with your changes. Python uses only its standard library.
-- You can also edit `index.html` directly, but a later generator run will replace those manual edits.
-
-## Images
-
-| File | Use |
-|---|---|
-| `images/profile.png` | Supplied portrait |
-| `images/sides/tabtune.png` | Rendered from the supplied one-page TabTune figure PDF |
-| `images/sides/fine-tuning.jpg` | Fine-tuning overview |
-| `images/sides/clinical-qa.png` | Ontology-grounded clinical QA |
-| `images/sides/orion-msp.png` | Orion-MSP |
-| `images/sides/orion-bix.png` | Orion-BiX |
-| `images/sides/peraugy.png` | Personalized summarization |
-| `images/sides/distillation.png` | Shared by the structured-health and Pocket Foundation Models papers |
-
-Supplied image contents are preserved. Figures open at their full available resolution when clicked. Publications without a supplied figure have no invented placeholder. Publication metadata and claims follow the supplied résumé; the résumé itself and all CV download links are excluded.
-
+The probability slider compares a hypothetical predicted probability against one group's fixed observed rate. It uses illustrative data. With JavaScript disabled the example shows its initial value and all publications remain readable.
