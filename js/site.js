@@ -245,17 +245,26 @@ addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// Fixed contour lines at the page edges, sampled only when the view changes.
+// A folded ribbon along each margin. Animate only while the scroll position settles.
 addEventListener('DOMContentLoaded', () => {
   const canvas = document.querySelector('.contours');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let pending = false;
-  function paint() {
-    pending = false;
+  let phase = 0;
+  let frame = 0;
+  let lastTime = 0;
+
+  function paint(time) {
+    frame = 0;
     const w = document.documentElement.clientWidth;
     const h = innerHeight;
+    const target = reduced.matches ? 0 : 5 * scrollY / Math.max(1, document.documentElement.scrollHeight - h);
+    const dt = lastTime ? Math.min(time - lastTime, 80) : 16;
+    phase += (target - phase) * (1 - Math.exp(-dt / 110));
+    const moving = !reduced.matches && Math.abs(target - phase) > .002;
+    if (!moving) phase = target;
+    lastTime = moving ? time : 0;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
       canvas.width = Math.round(w*dpr);
@@ -263,37 +272,49 @@ addEventListener('DOMContentLoaded', () => {
     }
     ctx.setTransform(dpr,0,0,dpr,0,0);
     ctx.clearRect(0,0,w,h);
-    const fraction = reduced.matches ? 0 : scrollY / Math.max(1, document.documentElement.scrollHeight-h);
-    const margin = document.querySelector('.container').getBoundingClientRect().left;
-    const reach = Math.min(190,Math.max(w < 768 ? 14 : 28, margin+8));
-    const ink = document.documentElement.dataset.theme === 'dark' ? '255,255,255' : '0,0,0';
+    const gutter = document.querySelector('.container').getBoundingClientRect().left;
+    const reach = Math.min(275, Math.max(w < 768 ? 13 : 23, gutter + 6));
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const ink = dark ? '255,255,255' : '0,0,0';
+    const strands = reach < 30 ? 6 : 22;
     for (const edge of [0,1]) {
       ctx.save();
       if (edge) { ctx.translate(w,h); ctx.rotate(Math.PI); }
+      const wash = ctx.createLinearGradient(0,0,reach,0);
+      wash.addColorStop(0,'rgba('+ink+',.028)');
+      wash.addColorStop(1,'rgba('+ink+',0)');
+      ctx.fillStyle = wash;
+      ctx.fillRect(0,0,reach,h);
       const fade = ctx.createLinearGradient(0,0,reach,0);
-      fade.addColorStop(0,'rgba('+ink+',0.24)');
+      fade.addColorStop(0,'rgba('+ink+','+(dark ? .28 : .21)+')');
+      fade.addColorStop(.64,'rgba('+ink+',.13)');
       fade.addColorStop(1,'rgba('+ink+',0)');
       ctx.strokeStyle = fade;
-      ctx.lineWidth = .9;
-      for (let n=0;n<16;n++) {
+      for (let n=0;n<strands;n++) {
+        const u = n / (strands - 1);
+        ctx.lineWidth = .65 + .35 * Math.sin(Math.PI*u);
         ctx.beginPath();
-        for (let y=-6;y<h+8;y+=6) {
-          const t=y/h;
-          const bend=.18*Math.sin(t*5.3+fraction*3.8+edge)+.10*Math.sin(t*9-fraction*2+n*.08);
-          const x=reach*(n/15-.16+bend);
-          if (y===-6) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        for (let y=-8;y<h+9;y+=8) {
+          const t = y/h;
+          const angle = t*6.6 + phase + edge*1.8;
+          const spine = .37 + .24*Math.sin(angle) + .11*Math.sin(2*angle-.6);
+          const fold = .48*Math.cos(angle*.85 + edge*.25);
+          const bow = .13*Math.sin(Math.PI*u)*Math.sin(angle+u*2);
+          const x = reach*(spine + (u-.5)*fold*2 + bow);
+          if (y === -8) ctx.moveTo(x,y); else ctx.lineTo(x,y);
         }
         ctx.stroke();
       }
       ctx.restore();
     }
+    if (moving) requestPaint();
   }
-  function draw() {
-    if (!pending) { pending=true; requestAnimationFrame(paint); }
+  function requestPaint() {
+    if (!frame) frame = requestAnimationFrame(paint);
   }
-  addEventListener('scroll', () => { if (!reduced.matches) draw(); }, {passive:true});
-  addEventListener('resize',draw);
-  reduced.addListener(draw);
-  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
-  draw();
+  addEventListener('scroll', () => { if (!reduced.matches) requestPaint(); }, {passive:true});
+  addEventListener('resize',requestPaint);
+  reduced.addListener(requestPaint);
+  new MutationObserver(requestPaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  requestPaint();
 });
