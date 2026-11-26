@@ -52,6 +52,27 @@ addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('a[href^="#pub-"]').forEach(link => {
     link.addEventListener('click', () => { if (document.getElementById(link.hash.slice(1))?.hidden) reset(); });
   });
+  document.querySelectorAll('.topic').forEach(link => {
+    link.addEventListener('click', () => {
+      year.value = '';
+      search.value = link.dataset.term;
+      filter();
+    });
+  });
+  function openTarget(hash) {
+    const target = document.getElementById(hash.slice(1));
+    if (!target) return;
+    if (target.matches('.publication')) {
+      if (target.hidden) reset();
+      target.querySelector('details').open = true;
+    } else if (target.matches('details')) target.open = true;
+  }
+  document.addEventListener('click', event => {
+    const a = event.target.closest('a[href^="#"]');
+    if (a) openTarget(a.hash);
+  });
+  addEventListener('hashchange', () => openTarget(location.hash));
+  openTarget(location.hash);
   document.querySelector('.filters').hidden = false;
   filter();
 });
@@ -77,9 +98,11 @@ addEventListener('DOMContentLoaded', () => {
   });
   const sections = [...links.querySelectorAll('a')].map(a => [a, document.querySelector(a.hash)]);
   function markSection() {
+    const total = document.documentElement.scrollHeight - innerHeight;
+    nav.querySelector('.page-progress').style.transform = 'scaleX(' + Math.min(1, Math.max(0, scrollY / (total || 1))) + ')';
     const offset = nav.getBoundingClientRect().height + 100;
     const visible = sections.filter(([, section]) => section.getBoundingClientRect().top <= offset);
-    const current = visible.at(-1) || sections[0];
+    const current = visible[visible.length - 1] || sections[0];
     for (const pair of sections) {
       if (pair === current) pair[0].setAttribute('aria-current', 'location');
       else pair[0].removeAttribute('aria-current');
@@ -112,7 +135,7 @@ addEventListener('DOMContentLoaded', () => {
   function show(i) {
     index = (i + figures.length) % figures.length;
     const link = figures[index];
-    const title = link.closest('.publication').querySelector('h3').textContent;
+    const title = link.closest('.publication').querySelector('.paper-title').textContent;
     photo.src = link.href;
     photo.alt = 'Figure for ' + title;
     viewer.querySelector('#figure-caption').textContent = title;
@@ -129,11 +152,103 @@ addEventListener('DOMContentLoaded', () => {
       });
     }
   });
+  let start = null;
+  photo.addEventListener('touchstart', event => {
+    start = event.touches.length === 1 ? event.touches[0] : null;
+  }, {passive:true});
+  photo.addEventListener('touchend', event => {
+    if (!start || !event.changedTouches.length) return;
+    const dx = event.changedTouches[0].clientX - start.clientX;
+    const dy = event.changedTouches[0].clientY - start.clientY;
+    if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.5) show(index + (dx < 0 ? 1 : -1));
+    start = null;
+  }, {passive:true});
   viewer.querySelector('[data-prev]').onclick = () => show(index - 1);
   viewer.querySelector('[data-next]').onclick = () => show(index + 1);
   viewer.querySelector('[data-close]').onclick = () => viewer.close();
   viewer.addEventListener('keydown', event => {
     if (event.key === 'ArrowLeft') show(index - 1);
     if (event.key === 'ArrowRight') show(index + 1);
+  });
+});
+
+addEventListener('DOMContentLoaded', () => {
+  const dialog = document.querySelector('.finder');
+  if (!dialog.showModal) return;
+  const toggle = document.querySelector('.find-toggle');
+  const query = dialog.querySelector('input');
+  const results = dialog.querySelector('#find-results');
+  const status = dialog.querySelector('#find-status');
+  const entries = [];
+  for (const [type, selector, label] of [
+    ['Section', 'main section', '.section-title'],
+    ['Paper', '.publication', '.paper-title'],
+    ['Project', '.project-entry', 'summary'],
+    ['Blog', '.blog-entry', 'summary']
+  ]) {
+    for (const item of document.querySelectorAll(selector)) {
+      const title = item.querySelector(label).textContent.trim();
+      const searchable = type === 'Section' ? title : item.textContent;
+      entries.push({id:item.id, type, title, text:searchable.toLowerCase()});
+    }
+  }
+  function populate() {
+    const term = query.value.trim().toLowerCase();
+    const matches = term ? entries.filter(e => e.text.includes(term)) : entries.filter(e => e.type === 'Section');
+    results.textContent = '';
+    for (const entry of matches) {
+      const link = document.createElement('a');
+      link.className = 'find-result';
+      link.href = '#' + entry.id;
+      const type = document.createElement('small');
+      type.textContent = entry.type;
+      link.append(type, entry.title);
+      results.append(link);
+    }
+    if (!matches.length) results.textContent = 'No matches.';
+    status.textContent = matches.length + ' results';
+  }
+  function open() {
+    query.value = '';
+    populate();
+    dialog.showModal();
+    query.focus();
+  }
+  toggle.hidden = false;
+  toggle.onclick = open;
+  dialog.querySelector('[data-close-find]').onclick = () => dialog.close();
+  query.addEventListener('input', populate);
+  results.addEventListener('click', event => {
+    const a = event.target.closest('a');
+    if (!a) return;
+    dialog.close();
+    const target = document.getElementById(a.hash.slice(1));
+    requestAnimationFrame(() => {
+      const focus = target.matches('details') ? target.querySelector('summary') :
+        target.querySelector('summary,.section-title');
+      if (focus) {
+        if (!focus.matches('summary')) focus.tabIndex = -1;
+        focus.focus({preventScroll:true});
+      }
+      target.scrollIntoView({block:'start'});
+    });
+  });
+  dialog.addEventListener('keydown', event => {
+    const items = [...results.querySelectorAll('a')];
+    const i = items.indexOf(document.activeElement);
+    if (!items.length) return;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (event.key === 'ArrowUp' && i <= 0) query.focus();
+      else items[Math.min(items.length - 1, event.key === 'ArrowDown' ? i + 1 : i - 1)].focus();
+    } else if (event.key === 'Enter' && document.activeElement === query) {
+      event.preventDefault();
+      items[0].click();
+    }
+  });
+  document.addEventListener('keydown', event => {
+    if (document.querySelector('dialog[open]') || event.ctrlKey || event.metaKey || event.altKey ||
+        event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
+    if (event.key === '/') { event.preventDefault(); open(); }
   });
 });
