@@ -245,26 +245,36 @@ addEventListener('DOMContentLoaded', () => {
   });
 });
 
-// A folded ribbon along each margin. Animate only while the scroll position settles.
+// A folded ribbon along each margin. Combine a slow ambient drift with eased scroll movement.
 addEventListener('DOMContentLoaded', () => {
   const canvas = document.querySelector('.contours');
   const ctx = canvas.getContext('2d');
   if (!ctx) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   let phase = 0;
+  let drift = 0;
   let frame = 0;
   let lastTime = 0;
 
   function paint(time) {
     frame = 0;
+    if (document.hidden) return;
+    if (!reduced.matches && lastTime && time - lastTime < 32) {
+      requestPaint();
+      return;
+    }
     const w = document.documentElement.clientWidth;
     const h = innerHeight;
     const target = reduced.matches ? 0 : 5 * scrollY / Math.max(1, document.documentElement.scrollHeight - h);
     const dt = lastTime ? Math.min(time - lastTime, 80) : 16;
     phase += (target - phase) * (1 - Math.exp(-dt / 110));
-    const moving = !reduced.matches && Math.abs(target - phase) > .002;
-    if (!moving) phase = target;
-    lastTime = moving ? time : 0;
+    if (reduced.matches) {
+      phase = 0;
+      drift = 0;
+    } else {
+      drift += dt * .00016;
+    }
+    lastTime = time;
     const dpr = Math.min(devicePixelRatio || 1, 2);
     if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
       canvas.width = Math.round(w*dpr);
@@ -281,13 +291,13 @@ addEventListener('DOMContentLoaded', () => {
       ctx.save();
       if (edge) { ctx.translate(w,h); ctx.rotate(Math.PI); }
       const wash = ctx.createLinearGradient(0,0,reach,0);
-      wash.addColorStop(0,'rgba('+ink+',.028)');
+      wash.addColorStop(0,'rgba('+ink+',.021)');
       wash.addColorStop(1,'rgba('+ink+',0)');
       ctx.fillStyle = wash;
       ctx.fillRect(0,0,reach,h);
       const fade = ctx.createLinearGradient(0,0,reach,0);
-      fade.addColorStop(0,'rgba('+ink+','+(dark ? .28 : .21)+')');
-      fade.addColorStop(.64,'rgba('+ink+',.13)');
+      fade.addColorStop(0,'rgba('+ink+','+(dark ? .21 : .16)+')');
+      fade.addColorStop(.64,'rgba('+ink+',.095)');
       fade.addColorStop(1,'rgba('+ink+',0)');
       ctx.strokeStyle = fade;
       for (let n=0;n<strands;n++) {
@@ -296,7 +306,7 @@ addEventListener('DOMContentLoaded', () => {
         ctx.beginPath();
         for (let y=-8;y<h+9;y+=8) {
           const t = y/h;
-          const angle = t*6.6 + phase + edge*1.8;
+          const angle = t*6.6 + phase + drift + edge*1.8;
           const spine = .37 + .24*Math.sin(angle) + .11*Math.sin(2*angle-.6);
           const fold = .48*Math.cos(angle*.85 + edge*.25);
           const bow = .13*Math.sin(Math.PI*u)*Math.sin(angle+u*2);
@@ -307,13 +317,19 @@ addEventListener('DOMContentLoaded', () => {
       }
       ctx.restore();
     }
-    if (moving) requestPaint();
+    if (!reduced.matches) requestPaint();
   }
   function requestPaint() {
-    if (!frame) frame = requestAnimationFrame(paint);
+    if (!frame && !document.hidden) frame = requestAnimationFrame(paint);
   }
   addEventListener('scroll', () => { if (!reduced.matches) requestPaint(); }, {passive:true});
   addEventListener('resize',requestPaint);
+  document.addEventListener('visibilitychange', () => {
+    cancelAnimationFrame(frame);
+    frame = 0;
+    lastTime = 0;
+    requestPaint();
+  });
   reduced.addListener(requestPaint);
   new MutationObserver(requestPaint).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
   requestPaint();
