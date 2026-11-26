@@ -58,3 +58,19 @@ dialog::backdrop{background:rgba(0,0,0,.65)}.viewer{width:min(850px,94vw)}.viewe
 @media(max-width:767px){.layout{display:block;padding-top:24px}.profile{position:static}.identity{width:min(190px,75%)}.name{font-size:1.75rem}.socials{margin-top:12px}.content{margin-top:32px}.section + .section{margin-top:34px}.section-title{font-size:1.5rem}.section-nav{min-height:50px}.nav-links{flex-wrap:wrap;gap:6px 12px}.section-nav[data-enhanced] .menu-toggle{margin-left:auto}.section-nav[data-enhanced] .nav-links{display:none;position:absolute;top:100%;left:0;right:0;background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:10px}.section-nav[data-enhanced] .nav-links.open{display:grid}.nav-links a{padding:5px}.publication-visual{width:65px}.project{flex-wrap:wrap}.filters{gap:7px}.filters #count{flex-basis:100%}}
 @media(prefers-reduced-motion:no-preference){summary::after{transition:transform .18s}details[open]>.paper-body,details[open]>.project,details[open]>.blog-body,details[open]>.milestones{animation:appear .18s ease-out}@keyframes appear{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+
+/* The original profile column and wide publication rows. */
+.container{position:relative;width:min(1240px,100%);padding:24px 15px 0}
+.section-nav{padding:8px 14px;border:1px solid var(--border);border-radius:8px}
+.layout{grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:0;padding-top:64px}
+.content,.profile{padding-inline:15px}
+.identity{margin-inline:0}.socials{display:grid;justify-content:start;gap:4px;margin:18px 0 0;max-width:none}
+.socials a{font-size:1.03rem}.socials .email{font-size:.92rem;justify-content:start}
+.publication{display:grid;grid-template-columns:minmax(76px,16.67%) minmax(0,1fr);align-items:start;gap:0;width:100%;padding:12px 0 19px;margin:0 0 10px}
+.publication .publication-visual{width:auto;padding:5px 18px 0 0}.publication .publication-visual:empty{display:block}
+.publication .paper{min-width:0;grid-column:2;font-size:.95rem}.paper-title{margin:0 0 3px;line-height:1.45;font-weight:500;font-size:1.04rem}
+.paper-note summary{display:inline-block;font-size:.86rem;padding:4px 23px 4px 0}.paper-note summary::after{width:5px;height:5px}.paper-note p{margin:5px 0}
+.visitor-map{max-width:100%;width:194px;margin:40px auto 0;text-align:center}.visitor-map img,.visitor-map iframe{max-width:100%}
+.contours{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+@media(max-width:900px){.publication{display:block}.publication .publication-visual{display:none}.publication .paper{padding-left:12px;border-left:1px solid var(--border)}}
+@media(max-width:767px){.container{padding:0 12px}.layout{padding-top:28px}.identity{margin-inline:auto}.socials{justify-content:center}.content,.profile{padding-inline:8px}}

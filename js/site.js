@@ -52,19 +52,11 @@ addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('a[href^="#pub-"]').forEach(link => {
     link.addEventListener('click', () => { if (document.getElementById(link.hash.slice(1))?.hidden) reset(); });
   });
-  document.querySelectorAll('.topic').forEach(link => {
-    link.addEventListener('click', () => {
-      year.value = '';
-      search.value = link.dataset.term;
-      filter();
-    });
-  });
   function openTarget(hash) {
     const target = document.getElementById(hash.slice(1));
     if (!target) return;
     if (target.matches('.publication')) {
       if (target.hidden) reset();
-      target.querySelector('details').open = true;
     } else if (target.matches('details')) target.open = true;
   }
   document.addEventListener('click', event => {
@@ -225,7 +217,7 @@ addEventListener('DOMContentLoaded', () => {
     const target = document.getElementById(a.hash.slice(1));
     requestAnimationFrame(() => {
       const focus = target.matches('details') ? target.querySelector('summary') :
-        target.querySelector('summary,.section-title');
+        target.querySelector('.paper-title,summary,.section-title');
       if (focus) {
         if (!focus.matches('summary')) focus.tabIndex = -1;
         focus.focus({preventScroll:true});
@@ -251,4 +243,57 @@ addEventListener('DOMContentLoaded', () => {
         event.target.closest('input,textarea,select,[contenteditable="true"]')) return;
     if (event.key === '/') { event.preventDefault(); open(); }
   });
+});
+
+// Fixed contour lines at the page edges, sampled only when the view changes.
+addEventListener('DOMContentLoaded', () => {
+  const canvas = document.querySelector('.contours');
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let pending = false;
+  function paint() {
+    pending = false;
+    const w = document.documentElement.clientWidth;
+    const h = innerHeight;
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    if (canvas.width !== Math.round(w*dpr) || canvas.height !== Math.round(h*dpr)) {
+      canvas.width = Math.round(w*dpr);
+      canvas.height = Math.round(h*dpr);
+    }
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,w,h);
+    const fraction = reduced.matches ? 0 : scrollY / Math.max(1, document.documentElement.scrollHeight-h);
+    const margin = document.querySelector('.container').getBoundingClientRect().left;
+    const reach = Math.min(190,Math.max(w < 768 ? 14 : 28, margin+8));
+    const ink = document.documentElement.dataset.theme === 'dark' ? '255,255,255' : '0,0,0';
+    for (const edge of [0,1]) {
+      ctx.save();
+      if (edge) { ctx.translate(w,h); ctx.rotate(Math.PI); }
+      const fade = ctx.createLinearGradient(0,0,reach,0);
+      fade.addColorStop(0,'rgba('+ink+',0.24)');
+      fade.addColorStop(1,'rgba('+ink+',0)');
+      ctx.strokeStyle = fade;
+      ctx.lineWidth = .9;
+      for (let n=0;n<16;n++) {
+        ctx.beginPath();
+        for (let y=-6;y<h+8;y+=6) {
+          const t=y/h;
+          const bend=.18*Math.sin(t*5.3+fraction*3.8+edge)+.10*Math.sin(t*9-fraction*2+n*.08);
+          const x=reach*(n/15-.16+bend);
+          if (y===-6) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+  function draw() {
+    if (!pending) { pending=true; requestAnimationFrame(paint); }
+  }
+  addEventListener('scroll', () => { if (!reduced.matches) draw(); }, {passive:true});
+  addEventListener('resize',draw);
+  reduced.addListener(draw);
+  new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  draw();
 });
