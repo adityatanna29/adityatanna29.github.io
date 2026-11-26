@@ -24,6 +24,8 @@ def publication(p, label):
     note = ''
     if p.get('note'):
         note = f'<details class="paper-note"><summary>Research note</summary><p>{escape(p["note"])}</p></details>'
+    citation = f'{p["authors"]}. {p["title"]}. {p["venue"]}, {p["year"]}.'
+    links.append(f'<button type="button" class="tag copy" data-copy="{escape(citation, quote=True)}" hidden>Copy citation</button>')
     award=f'<span class="award">{escape(p["award"])}</span> · ' if p.get('award') else ''
     return f'''<article class="publication" id="pub-{p['id']}" data-year="{p['year']}">
       <div class="publication-visual">{visual}</div>
@@ -57,7 +59,8 @@ page='''<!doctype html>
 <div class="container">
 <nav class="section-nav" aria-label="Page sections">
  <button class="theme-toggle" type="button" aria-label="Toggle dark mode"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M20.4 15.4A9 9 0 0 1 8.6 3.6a9 9 0 1 0 11.8 11.8Z"/></svg></button>
- <div class="nav-links"><a href="#about">About</a><a href="#publications">Publications</a><a href="#projects">Projects</a><a href="#blogs">Blogs</a><a href="#timeline">Timeline</a></div>
+ <button type="button" class="menu-toggle" aria-controls="section-links" aria-expanded="false" hidden>Menu</button>
+ <div class="nav-links" id="section-links"><a href="#about">About</a><a href="#publications">Publications</a><a href="#projects">Projects</a><a href="#blogs">Blogs</a><a href="#timeline">Timeline</a><a href="#teaching">Teaching</a></div>
 </nav>
 <div class="layout">
 <aside class="profile" aria-label="Profile and contact links">
@@ -68,23 +71,14 @@ page='''<!doctype html>
   <a href="https://github.com/adityatanna29" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 21v-4c-5 1-6-2-6-2m12 6v-4c0-1-.2-2-1-3 4 0 6-2 6-6 0-2-1-3-2-4 0-1 0-2-1-3-2 0-3 1-4 1h-2C10 1 8 1 6 1c-1 1-1 3-1 4-1 1-2 2-2 4 0 4 3 5 7 5-1 1-1 2-1 3"/></svg>GitHub</a>
   <a href="https://www.linkedin.com/in/aditya-tanna29/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M7 10v7m0-10v.1M11 17v-7m0 3c0-4 6-4 6 0v4"/></svg>LinkedIn</a>
   <a href="https://scholar.google.com/citations?user=8y8sDywAAAAJ" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 9 10-6 10 6-10 6Z"/><path d="M6 12v6c4 3 8 3 12 0v-6M22 9v9"/></svg>Google Scholar</a>
-  <a class="source-link" href="https://github.com/adityatanna29/adityatanna29.github.io" target="_blank" rel="noopener">Website source</a>
  </div>
 </aside>
 <main class="content">
  <section class="section" id="about">
- <p class="availability">Applying for PhD programs · Fall 2027</p>
- <h2 class="hero-title">Learning from <i>structured data.</i></h2>
- <p class="intro">I study what foundation models learn from tables, when adapting them helps, and which predictions we can trust.</p>
- <p>At Lexsi Labs, I lead research on tabular foundation models. I built <a href="#pub-tabtune2026">TabTune</a> to compare these models under a common interface. My <a href="#pub-finetuning2026">fine-tuning work</a> asks how adaptation changes both accuracy and calibration. I’m interested in pursuing these questions during a PhD.</p>
+ <h2 class="section-title">About</h2>
+ <p>At Lexsi Labs, I lead research on tabular foundation models. I built <a href="#pub-tabtune2026">TabTune</a> to compare these models under a common interface. My <a href="#pub-finetuning2026">fine-tuning work</a> asks how adaptation changes both accuracy and calibration.</p>
  <p>I earned my B.Tech. in Mathematics and Computing at Dhirubhai Ambani University. With Prof. Abhishek Jindal, I studied <a href="#pub-ontology2026">clinical question answering</a>. With Prof. Sourish Dasgupta, I worked on <a href="#pub-peraugy2025">personalized summarization</a>.</p>
- <div class="hero-actions"><a href="#publications">Explore publications ↓</a><a href="mailto:adityatanna29@gmail.com">Get in touch ↗</a></div></section>
- <section class="section" id="calibration"><h2 class="section-title">Calibration, by example</h2>
- <div class="experiment"><p>Imagine a classifier that gives 100 patients the same probability of a positive outcome. In this example, 70 of them have that outcome. How closely does the model’s probability match the observed rate?</p>
- <div class="meter-label"><label for="confidence">Predicted probability</label><output id="prediction" for="confidence">90%</output></div>
- <input type="range" id="confidence" min="0" max="100" value="90" aria-describedby="calibration-help" disabled>
- <div class="meter-label"><span>Observed positive rate</span><b>70%</b></div><div class="track"><span></span></div>
- <p id="calibration-help" class="reading"><strong id="gap">20 percentage points too high.</strong> <span>Illustrative data for one group.</span></p></div></section>
+ </section>
  <section class="section" id="publications"><h2 class="section-title">Publications</h2>
  <div class="filters" hidden><label>Search publications<input id="search" type="search" placeholder="Title, author, or venue"></label><label>Year<select id="year"><option value="">All years</option>__YEARS__</select></label><button type="button" id="clear">Reset</button><span id="count" role="status"></span></div>
  __PUBLICATIONS__
@@ -111,8 +105,11 @@ page='''<!doctype html>
  <p><strong>Reviewer:</strong> ICLR 2027, WWW 2027, NeurIPS 2026, ML4H 2026, CIKM 2026, and the FMSD and SD4H workshops at ICML 2026. I also serve on the AAAI-27 Undergraduate Consortium program committee.</p>
  </section>
 
- <footer>Updated __UPDATED__ · © 2026 Aditya Tanna. Layout reference: <a href="https://wattsishaan.github.io/" target="_blank" rel="noopener">Ishaan Watts</a>, whose site credits <a href="https://github.com/SebastinSanty/minimal-research-theme" target="_blank" rel="noopener">minimal-research-theme</a>.</footer>
-</main></div></div></body></html>
+ <footer>Updated __UPDATED__ · © 2026 Aditya Tanna.</footer>
+</main></div></div>
+<dialog class="viewer" aria-labelledby="figure-caption"><div class="viewer-head"><strong id="figure-caption"></strong><button type="button" data-close>Close</button></div>
+<img class="viewer-image" alt=""><div class="viewer-controls"><button data-prev type="button">← Previous</button><span role="status" class="figure-counter"></span><button data-next type="button">Next →</button></div></dialog>
+</body></html>
 '''
 (ROOT/'index.html').write_text(page.replace('__BLOGS__', '\n'.join(blog_entry(blog) for blog in data['blogs'])).replace('__PUBLICATIONS__','\n'.join(pubs)).replace('__YEARS__', ''.join(f'<option>{year}</option>' for year in sorted({p['year'] for p in data['publications']}, reverse=True))).replace('__UPDATED__', escape(data['updated'])))
 print(f"Generated homepage with {len(data['publications'])} papers and {sum(p['id'] in figures for p in data['publications'])} publication figure placements.")
